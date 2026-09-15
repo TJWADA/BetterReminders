@@ -193,6 +193,17 @@ final class ReminderProcessingService {
         guard !lists.isEmpty else {
             throw ProcessingError.noListsAvailable
         }
+        // #region agent log
+        AgentDebugSessionLog.write(
+            hypothesisId: "D",
+            location: "ReminderProcessingService.runParsingPipeline",
+            message: "fetched lists for parse",
+            data: [
+                "listNames": lists.map(\.name),
+                "transcript": String(transcript.prefix(80)),
+            ]
+        )
+        // #endregion
 
         let listContexts = lists.map(ListClassificationContext.from(list:))
         let parsed = try await ReminderParserService.parse(
@@ -237,6 +248,19 @@ final class ReminderProcessingService {
                 ?? ListSeeder.fallbackList(from: lists)
 
             guard let targetList else { continue }
+            // #region agent log
+            AgentDebugSessionLog.write(
+                hypothesisId: "E",
+                location: "ReminderProcessingService.insertParsedReminders",
+                message: "inserting reminder",
+                data: [
+                    "parsedList": item.list,
+                    "targetList": targetList.name,
+                    "title": item.title,
+                    "matched": matchedList != nil,
+                ]
+            )
+            // #endregion
 
             let reminder = Reminder(
                 title: item.title,

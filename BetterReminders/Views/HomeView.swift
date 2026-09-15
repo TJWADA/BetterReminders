@@ -199,7 +199,17 @@ struct HomeView: View {
     }
 
     private func listTile(at index: Int) -> some View {
-        listTile(for: lists[index])
+        // #region agent log
+        if index < 0 || index >= lists.count {
+            AgentDebugSessionLog.write(
+                hypothesisId: "B",
+                location: "HomeView.listTile(at:)",
+                message: "grid index out of range",
+                data: ["index": index, "count": lists.count]
+            )
+        }
+        // #endregion
+        return listTile(for: lists[index])
     }
 
     private func listTile(for list: ReminderList) -> some View {
