@@ -1,0 +1,126 @@
+import SwiftUI
+import UserNotifications
+import RemindersPlusPlusCore
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var settings = AppSettings.shared
+    @State private var apiKey = KeychainHelper.loadAPIKey() ?? ""
+    @State private var showSavedConfirmation = false
+    @State private var saveError: String?
+    @State private var testResult: String?
+    @State private var isTestingKey = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("OpenAI API Key") {
+                    SecureField("sk-…", text: $apiKey)
+                        .textContentType(.password)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                    Button("Save API Key") {
+                        saveAPIKey()
+                    }
+                    Button(isTestingKey ? "Testing…" : "Test API Key") {
+                        Task { await testAPIKey() }
+                    }
+                    .disabled(isTestingKey || apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                    if showSavedConfirmation {
+                        Label("API key saved securely", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                            .font(.caption)
+                    }
+                    if let saveError {
+                        Text(saveError)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
+                    if let testResult {
+                        Text(testResult)
+                            .font(.caption)
+                            .foregroundStyle(testResult.contains("valid") ? .green : .red)
+                    }
+                    Link("Open OpenAI API Keys", destination: URL(string: "https://platform.openai.com/api-keys")!)
+                        .font(.caption)
+                }
+
+                Section("Recording") {
+                    Toggle("Keep Original Audio", isOn: $settings.retainAudio)
+                }
+
+                Section("Permissions") {
+                    Button("Request Microphone Permission") {
+                        Task {
+                            _ = await AudioRecordingService.shared.requestMicrophonePermission()
+                        }
+                    }
+                    Button("Request Speech Recognition") {
+                        Task {
+                            _ = await SpeechService.requestAuthorization()
+                        }
+                    }
+                    Button("Request Notifications") {
+                        Task {
+                            _ = try? await UNUserNotificationCenter.current()
+                                .requestAuthorization(options: [.alert, .sound])
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func saveAPIKey() {
+        saveError = nil
+        testResult = nil
+        showSavedConfirmation = false
+        do {
+            apiKey = try KeychainHelper.saveAPIKeyIfValid(apiKey)
+            showSavedConfirmation = true
+            HapticHelper.notification(.success)
+        } catch {
+            saveError = error.localizedDescription
+            HapticHelper.notification(.error)
+        }
+    }
+
+    private func testAPIKey() async {
+        isTestingKey = true
+        testResult = nil
+        saveError = nil
+
+        let trimmed = KeychainHelper.sanitizeAPIKey(apiKey)
+        guard KeychainHelper.isValidOpenAIKeyFormat(trimmed) else {
+            testResult = "Invalid key format. Keys should start with sk-."
+            isTestingKey = false
+            return
+        }
+
+        do {
+            try KeychainHelper.saveAPIKey(trimmed)
+            apiKey = trimmed
+            try await ReminderParserService.validateAPIKey()
+            testResult = "API key is valid."
+            showSavedConfirmation = true
+            HapticHelper.notification(.success)
+        } catch {
+            testResult = error.localizedDescription
+            HapticHelper.notification(.error)
+        }
+
+        isTestingKey = false
+    }
+}
+
+#Preview {
+    SettingsView()
+}

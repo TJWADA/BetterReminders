@@ -1,4 +1,6 @@
-# BetterReminders
+# Reminders++
+
+This project was renamed and refactored from BetterReminders to Reminders++. See [RENAMED.md](RENAMED.md).
 
 iOS reminder app that captures spoken tasks from the iPhone Action Button, transcribes them on-device with Apple Speech, and stores them locally in SwiftData. Audio transcripts are processed through the OpenAI API to extract key metadata — descriptions, due dates, and priority levels — and automatically categorize them into user-created lists.
 
@@ -29,7 +31,7 @@ iOS reminder app that captures spoken tasks from the iPhone Action Button, trans
 
 ## Getting Started
 
-1. Open `BetterReminders.xcodeproj` in Xcode
+1. Open `RemindersPlusPlus.xcodeproj` in Xcode
 2. Select your development team in Signing & Capabilities for all targets
 3. Build and run on a physical device (microphone and Action Button require hardware)
 4. Go to **Settings** and add your OpenAI API key
@@ -40,7 +42,7 @@ iOS reminder app that captures spoken tasks from the iPhone Action Button, trans
 
 1. Open iPhone **Settings → Action Button**
 2. Choose **Shortcut**
-3. Select **BetterReminders → Toggle Recording**
+3. Select **Reminders++ → Toggle Recording**
 4. Press Action Button to start/stop recording
 
 ## Architecture
@@ -53,6 +55,6 @@ Stop → SpeechService (on-device STT) → ReminderParserService (OpenAI)
 
 ## Project Structure
 
-- `BetterReminders/` — Main app (SwiftUI, SwiftData, App Intents)
-- `BetterRemindersCore/` — Shared framework (recording, session state, App Intents)
-- `BetterRemindersTests/` — Unit tests
+- `RemindersPlusPlus/` — Main app (SwiftUI, SwiftData, App Intents)
+- `RemindersPlusPlusCore/` — Shared framework (recording, session state, App Intents)
+- `RemindersPlusPlusTests/` — Unit tests
